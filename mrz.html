@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Five Elements Calculator / 五行计算器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c5aa0;
+            --secondary-color: #1e4080;
+            --background-color: #f5f5f5;
+            --card-color: white;
+            --text-color: #333;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+        
+        .container {
+            background-color: var(--card-color);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+        
+        .language-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .optional {
+            color: #666;
+            font-style: italic;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            display: block;
+            margin: 20px auto;
+            width: 220px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .result {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin: 30px 0;
+        }
+        
+        .analysis-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f0f8ff;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+        }
+        
+        .analysis-section h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+        }
+        
+        .dominant-element {
+            font-size: 1em;
+            margin: 15px 0;
+            padding: 10px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .element-characteristics {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .recommendation-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .recommendation-item {
+            background-color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 120px;
+            text-align: center;
+        }
+        
+        .recommendation-title {
+            margin-top: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .info-section {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .info-section h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .recommendation-items {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="language-toggle" id="languageToggle">中文</button>
+    
+    <div class="container">
+        <h1 id="pageTitle">Five Elements Calculator</h1>
+        
+        <div class="info-section">
+            <h3 id="infoTitle">About Five Elements</h3>
+            <p id="infoContent">The Five Elements (Metal, Wood, Water, Fire, Earth) are fundamental concepts in ancient Chinese philosophy, representing five basic energies and characteristics in the universe. By analyzing birth date, we can understand personal Five Elements distribution.</p>
+        </div>
+        
+        <form id="baziForm">
+            <div class="form-group">
+                <label for="year" id="yearLabel">Birth Year:</label>
+                <input type="number" id="year" min="1900" max="2100" required>
+                <div class="error-message" id="yearError"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="month" id="monthLabel">Birth Month:</label>
+                <input type="number" id="month" min="1" max="12" required>
+                <div class="error-message" id="monthError"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="day" id="dayLabel">Birth Day:</label>
+                <input type="number" id="day" min="1" max="31" required>
+                <div class="error-message" id="dayError"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="hour" id="hourLabel">Birth Hour <span class="optional" id="optionalText">(Optional)</span>:</label>
+                <select id="hour">
+                    <option value="">Not specified</option>
+                    <option value="0">23:00-00:59 (Zi Hour)</option>
+                    <option value="1">01:00-02:59 (Chou Hour)</option>
+                    <option value="2">03:00-04:59 (Yin Hour)</option>
+                    <option value="3">05:00-06:59 (Mao Hour)</option>
+                    <option value="4">07:00-08:59 (Chen Hour)</option>
+                    <option value="5">09:00-10:59 (Si Hour)</option>
+                    <option value="6">11:00-12:59 (Wu Hour)</option>
+                    <option value="7">13:00-14:59 (Wei Hour)</option>
+                    <option value="8">15:00-16:59 (Shen Hour)</option>
+                    <option value="9">17:00-18:59 (You Hour)</option>
+                    <option value="10">19:00-20:59 (Xu Hour)</option>
+                    <option value="11">21:00-22:59 (Hai Hour)</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="calculateButton">Calculate Five Elements</button>
+        </form>
+        
+        <div class="result" id="result">
+            <div class="chart-container">
+                <canvas id="wuxingChart"></canvas>
+            </div>
+            
+            <div class="analysis-section" id="dominantAnalysis">
+                <h3 id="dominantTitle">Dominant Element Analysis</h3>
+                <div class="dominant-element" id="dominantElementDisplay"></div>
+                <div class="element-characteristics" id="elementCharacteristics"></div>
+            </div>
+            
+            <div class="analysis-section" id="recommendation">
+                <h3 id="recommendationTitle">Balance Recommendations</h3>
+                <p id="weakElementText"></p>
+                <div class="recommendation-title" id="crystalTitle">Recommended Bracelets:</div>
+                <div class="recommendation-items" id="recommendationItems"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Language texts
+        const texts = {
+            en: {
+                title: "Five Elements Calculator",
+                infoTitle: "About Five Elements",
+                infoContent: "The Five Elements (Metal, Wood, Water, Fire, Earth) are fundamental concepts in ancient Chinese philosophy, representing five basic energies and characteristics in the universe. By analyzing birth date, we can understand personal Five Elements distribution.",
+                year: "Birth Year:",
+                month: "Birth Month:",
+                day: "Birth Day:",
+                hour: "Birth Hour",
+                optional: "(Optional)",
+                calculate: "Calculate Five Elements",
+                dominantTitle: "Dominant Element Analysis",
+                recommendationTitle: "Balance Recommendations",
+                crystalTitle: "Recommended Bracelets:",
+                hourNotSpecified: "Not specified",
+                defaultHour: "Default Zi Hour (23:00-00:59) used",
+                invalidDate: "Invalid date",
+                invalidMonth: "Invalid month",
+                invalidDay: "Invalid day for selected month and year",
+                dominantElement: "Your dominant element is: ",
+                weakElement: "Your weakest element is: ",
+                elementCharacteristics: {
+                    '金': 'Metal-dominant: Determined, decisive, strong organizational skills',
+                    '木': 'Wood-dominant: Growth-oriented, adaptable, flexible',
+                    '水': 'Water-dominant: Wise, agile, strong insight',
+                    '火': 'Fire-dominant: Passionate, outgoing, strong charisma',
+                    '土': 'Earth-dominant: Steady, reliable, patient and responsible'
+                },
+                crystalRecommendations: {
+                    '金': ['Clear Quartz', 'White Phantom Quartz'],
+                    '木': ['Golden Sandalwood', 'Green Sandalwood', 'Prehnite'],
+                    '水': ['Obsidian', 'Aquamarine', 'Blue Moonstone'],
+                    '火': ['Rose Quartz', 'Strawberry Quartz', 'Amethyst'],
+                    '土': ['Jade Pixiu', 'Tigerite', 'Citrine']
+                },
+                elements: {
+                    '木': 'Wood',
+                    '火': 'Fire',
+                    '土': 'Earth',
+                    '金': 'Metal',
+                    '水': 'Water'
+                },
+                chartLabels: ['Wood', 'Fire', 'Earth', 'Metal', 'Water']
+            },
+            zh: {
+                title: "五行计算器",
+                infoTitle: "五行简介",
+                infoContent: "五行（金、木、水、火、土）是中国古代哲学中的重要概念，代表宇宙中五种基本能量和特质。通过分析出生日期，可以了解个人五行分布情况。",
+                year: "出生年份：",
+                month: "出生月份：",
+                day: "出生日期：",
+                hour: "出生时辰",
+                optional: "（可选）",
+                calculate: "计算五行",
+                dominantTitle: "主导元素分析",
+                recommendationTitle: "平衡建议",
+                crystalTitle: "推荐手串：",
+                hourNotSpecified: "未指定",
+                defaultHour: "使用默认子时 (23:00-00:59)",
+                invalidDate: "无效日期",
+                invalidMonth: "无效月份",
+                invalidDay: "该月份不存在此日期",
+                dominantElement: "您的主导元素是：",
+                weakElement: "您最弱的元素是：",
+                elementCharacteristics: {
+                    '金': '金旺：坚毅果断、组织力强',
+                    '木': '木旺：生发向上、适应强',
+                    '水': '水旺：智慧灵动、洞察力强',
+                    '火': '火旺：热情外向、感染力强',
+                    '土': '土旺：稳重可靠、耐心负责'
+                },
+                crystalRecommendations: {
+                    '金': ['白水晶', '白幽灵'],
+                    '木': ['金丝檀木', '绿檀木', '葡萄石'],
+                    '水': ['黑曜石', '海蓝宝', '蓝月光'],
+                    '火': ['粉水晶', '草莓石', '紫水晶'],
+                    '土': ['貔貅', '虎眼石', '金发晶']
+                },
+                elements: {
+                    '木': '木',
+                    '火': '火',
+                    '土': '土',
+                    '金': '金',
+                    '水': '水'
+                },
+                chartLabels: ['木', '火', '土', '金', '水']
+            }
+        };
+        
+        let currentLanguage = 'en'; // Changed default to English
+        
+        // Language toggle
+        document.getElementById('languageToggle').addEventListener('click', function() {
+            currentLanguage = currentLanguage === 'en' ? 'zh' : 'en';
+            updateLanguage();
+        });
+        
+        function updateLanguage() {
+            document.getElementById('pageTitle').textContent = texts[currentLanguage].title;
+            document.getElementById('infoTitle').textContent = texts[currentLanguage].infoTitle;
+            document.getElementById('infoContent').textContent = texts[currentLanguage].infoContent;
+            document.getElementById('yearLabel').textContent = texts[currentLanguage].year;
+            document.getElementById('monthLabel').textContent = texts[currentLanguage].month;
+            document.getElementById('dayLabel').textContent = texts[currentLanguage].day;
+            document.getElementById('hourLabel').innerHTML = texts[currentLanguage].hour + ' <span class="optional">' + texts[currentLanguage].optional + '</span>:';
+            document.getElementById('calculateButton').textContent = texts[currentLanguage].calculate;
+            document.getElementById('dominantTitle').textContent = texts[currentLanguage].dominantTitle;
+            document.getElementById('recommendationTitle').textContent = texts[currentLanguage].recommendationTitle;
+            document.getElementById('crystalTitle').textContent = texts[currentLanguage].crystalTitle;
+            
+            // Update hour select options
+            const hourSelect = document.getElementById('hour');
+            hourSelect.options[0].text = texts[currentLanguage].hourNotSpecified;
+            
+            // Update hour options based on language
+            if (currentLanguage === 'en') {
+                hourSelect.options[1].text = '23:00-00:59 (Zi Hour)';
+                hourSelect.options[2].text = '01:00-02:59 (Chou Hour)';
+                hourSelect.options[3].text = '03:00-04:59 (Yin Hour)';
+                hourSelect.options[4].text = '05:00-06:59 (Mao Hour)';
+                hourSelect.options[5].text = '07:00-08:59 (Chen Hour)';
+                hourSelect.options[6].text = '09:00-10:59 (Si Hour)';
+                hourSelect.options[7].text = '11:00-12:59 (Wu Hour)';
+                hourSelect.options[8].text = '13:00-14:59 (Wei Hour)';
+                hourSelect.options[9].text = '15:00-16:59 (Shen Hour)';
+                hourSelect.options[10].text = '17:00-18:59 (You Hour)';
+                hourSelect.options[11].text = '19:00-20:59 (Xu Hour)';
+                hourSelect.options[12].text = '21:00-22:59 (Hai Hour)';
+            } else {
+                hourSelect.options[1].text = '23:00-00:59 (子时)';
+                hourSelect.options[2].text = '01:00-02:59 (丑时)';
+                hourSelect.options[3].text = '03:00-04:59 (寅时)';
+                hourSelect.options[4].text = '05:00-06:59 (卯时)';
+                hourSelect.options[5].text = '07:00-08:59 (辰时)';
+                hourSelect.options[6].text = '09:00-10:59 (巳时)';
+                hourSelect.options[7].text = '11:00-12:59 (午时)';
+                hourSelect.options[8].text = '13:00-14:59 (未时)';
+                hourSelect.options[9].text = '15:00-16:59 (申时)';
+                hourSelect.options[10].text = '17:00-18:59 (酉时)';
+                hourSelect.options[11].text = '19:00-20:59 (戌时)';
+                hourSelect.options[12].text = '21:00-22:59 (亥时)';
+            }
+            
+            document.getElementById('languageToggle').textContent = currentLanguage === 'en' ? '中文' : 'English';
+            
+            // Update chart if it exists
+            if (window.wuxingChartInstance) {
+                window.wuxingChartInstance.data.labels = texts[currentLanguage].chartLabels;
+                window.wuxingChartInstance.update();
+            }
+            
+            // Update analysis if it exists
+            const dominantElement = document.getElementById('dominantElementDisplay').getAttribute('data-element');
+            const weakElement = document.getElementById('weakElementText').getAttribute('data-element');
+            if (dominantElement) {
+                updateAnalysis(dominantElement, weakElement);
+            }
+        }
+        
+        // Date validation function
+        function isValidDate(year, month, day) {
+            // Check if month is valid
+            if (month < 1 || month > 12) {
+                return { valid: false, field: 'month', message: texts[currentLanguage].invalidMonth };
+            }
+            
+            // Check if day is valid for the given month and year
+            const daysInMonth = new Date(year, month, 0).getDate();
+            if (day < 1 || day > daysInMonth) {
+                return { valid: false, field: 'day', message: texts[currentLanguage].invalidDay };
+            }
+            
+            return { valid: true };
+        }
+        
+        // Form submission
+        document.getElementById('baziForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Clear previous error messages
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.style.display = 'none';
+                el.textContent = '';
+            });
+            
+            const year = parseInt(document.getElementById('year').value);
+            const month = parseInt(document.getElementById('month').value);
+            const day = parseInt(document.getElementById('day').value);
+            let hour = document.getElementById('hour').value;
+            
+            // Validate date
+            const dateValidation = isValidDate(year, month, day);
+            if (!dateValidation.valid) {
+                document.getElementById(dateValidation.field + 'Error').textContent = dateValidation.message;
+                document.getElementById(dateValidation.field + 'Error').style.display = 'block';
+                return;
+            }
+            
+            // If hour is not specified, use default (Zi hour)
+            if (hour === '') {
+                hour = 0; // Default to Zi hour
+            } else {
+                hour = parseInt(hour);
+            }
+            
+            // Calculate Five Elements
+            const result = calculateWuxing(year, month, day, hour);
+            
+            // Display result
+            document.getElementById('result').style.display = 'block';
+            
+            // Draw chart
+            drawWuxingChart(result.wuxingPercentages);
+            
+            // Find dominant and weakest elements
+            const dominantElement = findDominantElement(result.wuxingPercentages);
+            const weakElement = findWeakestElement(result.wuxingPercentages);
+            
+            // Update analysis
+            updateAnalysis(dominantElement, weakElement);
+        });
+        
+        // Find the element with highest percentage
+        function findDominantElement(percentages) {
+            let maxPercentage = 0;
+            let dominantElement = '';
+            
+            for (const element in percentages) {
+                if (parseFloat(percentages[element]) > maxPercentage) {
+                    maxPercentage = parseFloat(percentages[element]);
+                    dominantElement = element;
+                }
+            }
+            
+            return dominantElement;
+        }
+        
+        // Find the element with lowest percentage
+        function findWeakestElement(percentages) {
+            let minPercentage = 100;
+            let weakestElement = '';
+            
+            for (const element in percentages) {
+                if (parseFloat(percentages[element]) < minPercentage) {
+                    minPercentage = parseFloat(percentages[element]);
+                    weakestElement = element;
+                }
+            }
+            
+            return weakestElement;
+        }
+        
+        // Update analysis based on dominant and weak elements
+        function updateAnalysis(dominantElement, weakElement) {
+            const dominantElementName = texts[currentLanguage].elements[dominantElement];
+            const weakElementName = texts[currentLanguage].elements[weakElement];
+            
+            // Update dominant element display
+            document.getElementById('dominantElementDisplay').textContent = 
+                texts[currentLanguage].dominantElement + dominantElementName;
+            document.getElementById('dominantElementDisplay').setAttribute('data-element', dominantElement);
+            
+            // Update element characteristics
+            document.getElementById('elementCharacteristics').textContent = 
+                texts[currentLanguage].elementCharacteristics[dominantElement];
+            
+            // Update weak element text
+            document.getElementById('weakElementText').textContent = 
+                texts[currentLanguage].weakElement + weakElementName;
+            document.getElementById('weakElementText').setAttribute('data-element', weakElement);
+            
+            // Update recommendation items
+            const recommendationItems = document.getElementById('recommendationItems');
+            recommendationItems.innerHTML = '';
+            
+            const crystals = texts[currentLanguage].crystalRecommendations[weakElement];
+            
+            crystals.forEach(crystal => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'recommendation-item';
+                itemDiv.textContent = crystal;
+                recommendationItems.appendChild(itemDiv);
+            });
+        }
+        
+        // Five Elements calculation function
+        function calculateWuxing(year, month, day, hour) {
+            // Heavenly Stems and Earthly Branches data
+            const heavenlyStems = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+            const earthlyBranches = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+            
+            // Hidden stems in Earthly Branches
+            const branchHiddenStems = {
+                '子': [['癸', 100]],
+                '丑': [['己', 60], ['癸', 30], ['辛', 10]],
+                '寅': [['甲', 60], ['丙', 30], ['戊', 10]],
+                '卯': [['乙', 100]],
+                '辰': [['戊', 60], ['乙', 30], ['癸', 10]],
+                '巳': [['丙', 60], ['戊', 30], ['庚', 10]],
+                '午': [['丁', 70], ['己', 30]],
+                '未': [['己', 60], ['丁', 30], ['乙', 10]],
+                '申': [['庚', 60], ['壬', 30], ['戊', 10]],
+                '酉': [['辛', 100]],
+                '戌': [['戊', 60], ['辛', 30], ['丁', 10]],
+                '亥': [['壬', 70], ['甲', 30]]
+            };
+            
+            // Monthly strength coefficients
+            const monthStrengthCoefficients = {
+                '寅': [1.571, 1.548, 0.924, 0.716, 0.862], // Wood, Fire, Earth, Metal, Water
+                '卯': [2.000, 1.414, 0.500, 0.707, 1.000],
+                '辰': [1.166, 1.074, 1.421, 1.161, 0.800],
+                '巳': [0.862, 1.571, 1.548, 0.924, 0.716],
+                '午': [0.912, 1.700, 1.590, 0.774, 0.645],
+                '未': [0.924, 1.341, 1.674, 1.069, 0.612],
+                '申': [0.795, 0.674, 1.012, 1.641, 1.498],
+                '酉': [0.500, 0.707, 1.000, 2.000, 1.414],
+                '戌': [0.674, 1.012, 1.641, 1.498, 0.795],
+                '亥': [1.590, 0.774, 0.645, 0.912, 1.700],
+                '子': [1.414, 0.500, 0.707, 1.000, 2.000],
+                '丑': [0.898, 0.821, 1.512, 1.348, 1.041]
+            };
+            
+            // Element correspondence
+            const stemToElement = {
+                '甲': '木', '乙': '木',
+                '丙': '火', '丁': '火',
+                '戊': '土', '己': '土',
+                '庚': '金', '辛': '金',
+                '壬': '水', '癸': '水'
+            };
+            
+            // Simplified calculation
+            const yearStemIndex = (year - 4) % 10;
+            const yearBranchIndex = (year - 4) % 12;
+            
+            const monthStemIndex = ((year % 5) * 2 + month) % 10;
+            const monthBranchIndex = (month + 1) % 12;
+            
+            const dayStemIndex = (year * 5 + Math.floor(year / 4) + 9 + day) % 10;
+            const dayBranchIndex = (year * 5 + Math.floor(year / 4) + 9 + day) % 12;
+            
+            const hourStemIndex = (dayStemIndex * 2 + hour) % 10;
+            const hourBranchIndex = hour;
+            
+            // Calculate Five Elements scores
+            const wuxingScores = { '木': 0, '火': 0, '土': 0, '金': 0, '水': 0 };
+            
+            // Process Heavenly Stems
+            const stems = [
+                heavenlyStems[yearStemIndex],
+                heavenlyStems[monthStemIndex],
+                heavenlyStems[dayStemIndex],
+                heavenlyStems[hourStemIndex]
+            ];
+            
+            stems.forEach(stem => {
+                const element = stemToElement[stem];
+                wuxingScores[element] += 100;
+            });
+            
+            // Process Earthly Branches
+            const branches = [
+                earthlyBranches[yearBranchIndex],
+                earthlyBranches[monthBranchIndex],
+                earthlyBranches[dayBranchIndex],
+                earthlyBranches[hourBranchIndex]
+            ];
+            
+            branches.forEach(branch => {
+                const hiddenStems = branchHiddenStems[branch];
+                hiddenStems.forEach(([stem, score]) => {
+                    const element = stemToElement[stem];
+                    wuxingScores[element] += score;
+                });
+            });
+            
+            // Apply monthly strength coefficients
+            const monthBranch = earthlyBranches[monthBranchIndex];
+            const coefficients = monthStrengthCoefficients[monthBranch];
+            
+            wuxingScores['木'] *= coefficients[0];
+            wuxingScores['火'] *= coefficients[1];
+            wuxingScores['土'] *= coefficients[2];
+            wuxingScores['金'] *= coefficients[3];
+            wuxingScores['水'] *= coefficients[4];
+            
+            // Calculate percentages (without decimals)
+            const totalScore = Object.values(wuxingScores).reduce((a, b) => a + b, 0);
+            const wuxingPercentages = {};
+            
+            for (const element in wuxingScores) {
+                wuxingPercentages[element] = Math.round(wuxingScores[element] / totalScore * 100);
+            }
+            
+            return {
+                wuxingPercentages: wuxingPercentages
+            };
+        }
+        
+        // Draw Five Elements chart
+        function drawWuxingChart(percentages) {
+            const ctx = document.getElementById('wuxingChart').getContext('2d');
+            
+            // Destroy existing chart instance if it exists
+            if (window.wuxingChartInstance) {
+                window.wuxingChartInstance.destroy();
+            }
+            
+            window.wuxingChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: texts[currentLanguage].chartLabels,
+                    datasets: [{
+                        label: 'Percentage / 百分比 (%)',
+                        data: [
+                            percentages['木'],
+                            percentages['火'],
+                            percentages['土'],
+                            percentages['金'],
+                            percentages['水']
+                        ],
+                        backgroundColor: [
+                            'rgba(76, 175, 80, 0.7)',   // Wood - Green
+                            'rgba(244, 67, 54, 0.7)',   // Fire - Red
+                            'rgba(121, 85, 72, 0.7)',   // Earth - Brown
+                            'rgba(255, 193, 7, 0.7)',   // Metal - Gold
+                            'rgba(33, 150, 243, 0.7)'   // Water - Blue
+                        ],
+                        borderColor: [
+                            'rgb(76, 175, 80)',
+                            'rgb(244, 67, 54)',
+                            'rgb(121, 85, 72)',
+                            'rgb(255, 193, 7)',
+                            'rgb(33, 150, 243)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Percentage / 百分比 (%)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Add percentage labels on bars
+            Chart.register({
+                id: 'barLabels',
+                afterDatasetsDraw(chart, args, options) {
+                    const { ctx, data, chartArea: { top, bottom, left, right, width, height } } = chart;
+                    
+                    ctx.save();
+                    
+                    data.datasets.forEach((dataset, i) => {
+                        const meta = chart.getDatasetMeta(i);
+                        
+                        meta.data.forEach((bar, index) => {
+                            const value = dataset.data[index];
+                            const xPos = bar.x;
+                            const yPos = bar.y - 10;
+                            
+                            ctx.fillStyle = 'black';
+                            ctx.font = 'bold 14px Arial';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(value + '%', xPos, yPos);
+                        });
+                    });
+                    
+                    ctx.restore();
+                }
+            });
+        }
+        
+        // Initialize with English language
+        updateLanguage();
+    </script>
+</body>
+</html>
